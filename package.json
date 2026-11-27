@@ -1,0 +1,25 @@
+{
+  "name": "regpulse-forge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RegPulse — ISO 13485 / FDA 21 CFR Part 820 Design Control, ISO 14971 FMEA & Rovo/MCP Audit Copilot for Jira and Confluence",
+  "license": "MIT",
+  "scripts": {
+    "build:ui": "npm --prefix static/ui run build",
+    "build": "npm run build:ui",
+    "test:types": "tsc --noEmit && npm --prefix static/ui run test:types",
+    "test:unit": "npx esbuild src/core/compliance.test.ts --bundle --platform=node --format=esm --outfile=dist/compliance.test.mjs && node --test dist/compliance.test.mjs",
+    "lint:forge": "forge lint",
+    "verify": "npm run test:types && npm run test:unit && npm run build:ui"
+  },
+  "dependencies": {
+    "@forge/api": "^6.1.0",
+    "@forge/kvs": "^1.1.0",
+    "@forge/resolver": "^1.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}

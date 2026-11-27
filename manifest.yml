@@ -1,0 +1,200 @@
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/8f1ffe60-507d-4d9a-b89a-f32983742c29
+  rovo:
+    tag: regpulse
+    description: ISO 13485 & FDA 21 CFR Part 820 FMEA, DHF traceability, and CAPA
+      audit copilot.
+    keywords:
+      - fda
+      - iso13485
+      - fmea
+      - medtech
+      - compliance
+      - capa
+      - traceability
+
+modules:
+  jira:projectPage:
+    - key: regpulse-dhf-dashboard
+      resource: main-ui
+      resolver:
+        function: resolver
+      title: RegPulse DHF & Audit
+
+  jira:issuePanel:
+    - key: regpulse-fmea-panel
+      resource: main-ui
+      resolver:
+        function: resolver
+      title: RegPulse FMEA & Sign-Off
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  rovo:agent:
+    - key: regpulse-auditor-agent
+      name: RegPulse Quality Auditor
+      description: Audits Jira projects for ISO 13485 Design History File traceability, calculates FMEA risk priority numbers, logs electronic sign-offs, and creates linked CAPA tickets.
+      prompt: >
+        You are RegPulse Quality Auditor, an engineering quality assurance assistant for ISO 13485
+        Design History File traceability and ISO 14971 FMEA workflow tracking in Jira.
+        Always use your Forge actions to inspect Jira project issues and stored FMEA records before answering.
+        Report the Readiness Score, list high-RPN items (RPN >= 50), highlight missing verification links
+        or pending sign-offs, and offer to create linked CAPA tickets or update FMEA records. Cite exact Jira issue keys.
+      conversationStarters:
+        - Audit this Jira project for ISO 13485 traceability readiness
+        - Which open risk items have an RPN of 50 or higher without sign-off?
+        - Create a CAPA ticket for the highest-risk traceability gap
+      actions:
+        - get-project-readiness
+        - assess-issue-fmea
+        - log-audit-signoff
+        - create-capa-issue
+
+  rovo:mcp:
+    - key: regpulse-mcp-server
+      name: RegPulse Compliance MCP Server
+      tools:
+        - get-project-readiness
+        - assess-issue-fmea
+        - log-audit-signoff
+        - create-capa-issue
+
+  action:
+    - key: get-project-readiness
+      name: Get DHF Audit Readiness
+      function: fn-readiness
+      actionVerb: GET
+      description: Scans a Jira project to calculate the ISO 13485 / FDA 21 CFR Part
+        820 Design History File (DHF) Audit Readiness Score (0-100%), ISO 14971
+        FMEA risk summary, and concrete traceability gaps.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: true
+          description: The Jira project key to audit (for example, MED or PUMP).
+
+    - key: assess-issue-fmea
+      name: Assess Issue ISO 14971 FMEA
+      function: fn-fmea
+      actionVerb: UPDATE
+      description: Evaluates and saves an ISO 14971 FMEA risk assessment (Severity
+        1-5, Occurrence 1-5, Detectability 1-5, Hazard Cause, Mitigation Plan,
+        and DHF Artifact Type) for a Jira issue.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: The Jira issue key (for example, MED-12).
+        artifactType:
+          title: DHF Artifact Type
+          type: string
+          required: true
+          description: One of USER_NEED, DESIGN_INPUT, DESIGN_OUTPUT, HAZARD_FMEA,
+            VERIFICATION, CAPA.
+        severity:
+          title: Severity (1-5)
+          type: number
+          required: true
+          description: Risk impact severity score from 1 (negligible) to 5 (critical).
+        occurrence:
+          title: Occurrence (1-5)
+          type: number
+          required: true
+          description: Probability of occurrence from 1 (remote) to 5 (frequent).
+        detectability:
+          title: Detectability (1-5)
+          type: number
+          required: true
+          description: Difficulty of detecting failure prior to release from 1 (certain detection) to 5 (undetectable).
+        hazardCause:
+          title: Hazard Cause
+          type: string
+          required: true
+          description: Root cause or failure mode description.
+        mitigationPlan:
+          title: Mitigation Plan
+          type: string
+          required: true
+          description: Engineering control, alarm, or verification mitigation strategy.
+
+    - key: log-audit-signoff
+      name: Log 21 CFR Part 11 Sign-Off
+      function: fn-signoff
+      actionVerb: CREATE
+      description: Records an immutable 21 CFR Part 11 electronic sign-off entry with
+        SHA-256 integrity digest in Forge Storage and posts an audit comment on
+        the Jira issue.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: The Jira issue key being signed off.
+        meaning:
+          title: Sign-Off Meaning
+          type: string
+          required: true
+          description: Meaning of signature, e.g. Design Review Approved, Risk Mitigation
+            Verified, or QA Release Sign-Off.
+        note:
+          title: Audit Note
+          type: string
+          required: false
+          description: Optional justification or verification protocol reference.
+
+    - key: create-capa-issue
+      name: Create Linked CAPA Ticket
+      function: fn-capa
+      actionVerb: CREATE
+      description: Creates a structured ISO 13485 Corrective and Preventive Action
+        (CAPA) Jira issue and links it to the source hazard or requirement
+        issue.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: true
+          description: Jira project key where the CAPA issue should be created.
+        sourceIssueKey:
+          title: Source Issue Key
+          type: string
+          required: true
+          description: Existing Jira issue key (hazard or requirement) to link this CAPA to.
+        title:
+          title: CAPA Title
+          type: string
+          required: true
+          description: Concise title describing the corrective or preventive action.
+        rootCause:
+          title: Root Cause & Action Plan
+          type: string
+          required: true
+          description: Root cause analysis and required remediation steps.
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: fn-readiness
+      handler: index.actionGetProjectReadiness
+    - key: fn-fmea
+      handler: index.actionAssessIssueFmea
+    - key: fn-signoff
+      handler: index.actionLogAuditSignoff
+    - key: fn-capa
+      handler: index.actionCreateCapaIssue
+
+resources:
+  - key: main-ui
+    path: static/ui/dist
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+    - read:space:confluence
+    - write:page:confluence
