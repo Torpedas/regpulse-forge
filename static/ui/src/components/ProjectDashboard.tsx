@@ -50,7 +50,12 @@ export const ProjectDashboard: React.FC<Props> = ({
   onPublishConfluence,
   onCreateCapa,
 }) => {
-  const [activeTab, setActiveTab] = useState<TabKey>('matrix');
+  const initialTab = (() => {
+    const t = new URLSearchParams(window.location.search).get('tab');
+    if (t === 'gaps' || t === 'signoffs' || t === 'rovo') return t;
+    return 'matrix';
+  })();
+  const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
   const [typeFilter, setTypeFilter] = useState<DhfArtifactType | 'ALL'>('ALL');
   const [cellFilter, setCellFilter] = useState<string | null>(null);
 

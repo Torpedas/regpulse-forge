@@ -17,7 +17,7 @@ VOICE = "en-US-GuyNeural"
 SCENES = [
     {
         "id": "01_intro",
-        "image": "live-dashboard.png",
+        "image": "preview-dashboard.png",
         "fallback": "preview-dashboard.png",
         "title": "RegPulse — FDA 21 CFR Part 820 & ISO 13485 Copilot for Jira",
         "text": (
@@ -29,64 +29,97 @@ SCENES = [
         ),
     },
     {
-        "id": "02_dashboard",
-        "image": "live-dashboard.png",
+        "id": "02_gaps",
+        "image": "preview-gaps.png",
         "fallback": "preview-dashboard.png",
-        "title": "Live DHF Command Center & 5x5 ISO 14971 Risk Heatmap",
+        "title": "Live DHF Command Center, 5x5 Risk Matrix & Automated Gap Detection",
         "text": (
-            "Here is RegPulse running live as a Jira Project Page. With one click on Seed ISO 13485 Demo, "
+            "Inside any Jira project, RegPulse runs as a full Project Page. With one click on Seed ISO 13485 Demo, "
             "reviewers can populate a realistic Smart Insulin Infusion Pump Design History File with linked "
             "User Needs, Design Inputs, Design Outputs, Hazards, Verification Protocols, and CAPA tickets. "
-            "RegPulse scans every real Jira issue and computes a weighted Audit Readiness Score, Traceability Coverage, "
-            "and an interactive five-by-five ISO 14971 Risk Matrix heatmap where teams can click any cell to drill into high-RPN hazards."
+            "RegPulse scans every real Jira issue to compute a weighted Audit Readiness Score, Traceability Coverage, "
+            "and a clickable five-by-five ISO 14971 Risk Matrix heatmap. Here on the Audit Gaps tab, RegPulse immediately "
+            "flags critical unsigned hazards and missing verification links, with one-click linked CAPA creation."
         ),
     },
     {
         "id": "03_issue_fmea",
-        "image": "live-issue-panel.png",
+        "image": "preview-issue-panel.png",
         "fallback": "preview-issue-panel.png",
         "title": "In-Issue FMEA Scoring & 21 CFR Part 11 Electronic Sign-Off",
         "text": (
             "Opening any Jira issue reveals the embedded RegPulse FMEA and Part 11 panel. "
             "Engineers classify the DHF artifact type, adjust Severity, Occurrence, and Detectability ratings to compute "
-            "a live Risk Priority Number up to 125, and persist mitigation controls in Forge KVS Storage. "
+            "a live Risk Priority Number up to 125, and persist mitigation controls directly in Forge KVS Storage. "
             "When QA verifies the mitigation, recording a 21 CFR Part 11 electronic sign-off generates a deterministic "
             "SHA-256 integrity digest bound to the reviewer's Atlassian account and automatically posts an immutable audit comment on the issue."
         ),
     },
     {
-        "id": "04_rovo_mcp",
-        "image": "live-rovo-mcp.png",
+        "id": "04_signoffs",
+        "image": "preview-signoffs.png",
         "fallback": "preview-dashboard.png",
-        "title": "Rovo Regulatory Auditor, Atlassian MCP (rovo:mcp) & Confluence Export",
+        "title": "21 CFR Part 11 Audit Trail Ledger & Confluence Export",
         "text": (
-            "RegPulse is also built for AI-assisted engineering workflows. Four live Forge actions — "
-            "get-project-readiness, assess-issue-fmea, log-audit-signoff, and create-capa-issue — are exposed "
-            "through the official Atlassian rovo:mcp server module with an open-source SKILL.md, enabling Rovo Studio "
-            "and third-party coding agents like Claude Code and Cursor to run pre-merge regulatory gates and open linked CAPA tickets automatically. "
-            "Finally, clicking Publish to Confluence generates a formatted Design History File Audit Report page via Confluence REST API v2, "
-            "or exports audit-ready CSV in one click."
+            "Every electronic signature is tracked in the tamper-evident Part 11 Ledger with signature ID, RPN snapshot, "
+            "UTC timestamp, and SHA-256 hash. When it is time for a regulatory review, clicking Publish to Confluence "
+            "creates a formatted Design History File Audit Report page directly in Confluence via REST API v2, "
+            "or exports an auditor-ready CSV matrix in a single click."
         ),
     },
     {
-        "id": "05_outro",
-        "image": "live-confluence.png",
+        "id": "05_rovo_mcp",
+        "image": "preview-rovo-mcp.png",
         "fallback": "preview-dashboard.png",
-        "title": "Built Natively on Atlassian Forge — Ready to Install",
+        "title": "Rovo Quality Copilot & Atlassian MCP Server (rovo:mcp)",
         "text": (
-            "RegPulse runs 100 percent on Atlassian Forge with Node 22, Custom UI, Forge KVS Storage, Jira and Confluence REST APIs, "
-            "and Atlassian MCP. Install it on any Jira site using our Forge share link, click Seed ISO 13485 Demo, "
-            "and turn every sprint into an audit-ready Design History File. Thanks for watching!"
+            "RegPulse is built for AI-assisted engineering workflows too. Four live Forge actions — "
+            "get-project-readiness, assess-issue-fmea, log-audit-signoff, and create-capa-issue — power both our "
+            "native Rovo Quality Copilot agent and the official Atlassian rovo:mcp server module with an open-source SKILL.md. "
+            "External coding agents like Claude Code and Cursor can run pre-merge regulatory readiness gates and open linked CAPA tickets automatically. "
+            "RegPulse v2.0 runs 100 percent on Atlassian Forge with Runs on Atlassian eligibility — install it today using our Forge share link. Thanks for watching!"
         ),
     },
 ]
 
 
-async def synth_all():
+async def synth_edge(text: str, out_path: Path):
+    comm = edge_tts.Communicate(text, VOICE, rate="+3%")
+    await comm.save(str(out_path))
+
+
+def synth_sapi(text: str, out_wav: Path):
+    safe = text.replace("'", "''")
+    ps = (
+        "Add-Type -AssemblyName System.Speech; "
+        "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+        "$en = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like 'en-*' } | Select-Object -First 1; "
+        "if ($en) { $s.SelectVoice($en.VoiceInfo.Name) }; "
+        "$s.Rate = 1; "
+        f"$s.SetOutputToWaveFile('{str(out_wav)}'); "
+        f"$s.Speak('{safe}'); "
+        "$s.Dispose()"
+    )
+    subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=True)
+
+
+def synth_all() -> dict[str, Path]:
+    audio_map: dict[str, Path] = {}
+    use_edge = True
     for s in SCENES:
-        mp3 = WORK / f"{s['id']}.mp3"
-        comm = edge_tts.Communicate(s["text"], VOICE, rate="+3%")
-        await comm.save(str(mp3))
+        if use_edge:
+            mp3 = WORK / f"{s['id']}.mp3"
+            try:
+                asyncio.run(synth_edge(s["text"], mp3))
+                audio_map[s["id"]] = mp3
+                continue
+            except Exception as exc:
+                print(f"edge_tts unavailable ({exc}), falling back to Windows SAPI English voice...")
+                use_edge = False
+        wav = WORK / f"{s['id']}.wav"
+        synth_sapi(s["text"], wav)
+        audio_map[s["id"]] = wav
+    return audio_map
 
 
 def probe_duration(path: Path) -> float:
@@ -107,14 +140,14 @@ def probe_duration(path: Path) -> float:
 
 
 def build_video():
-    asyncio.run(synth_all())
+    audio_map = synth_all()
     clips = []
     for s in SCENES:
         img = DOCS / s["image"]
         if not img.exists():
             img = DOCS / s["fallback"]
-        mp3 = WORK / f"{s['id']}.mp3"
-        dur = probe_duration(mp3) + 0.6
+        audio_file = audio_map[s["id"]]
+        dur = probe_duration(audio_file) + 0.6
         clip = WORK / f"{s['id']}.mp4"
 
         vf = (
@@ -131,7 +164,7 @@ def build_video():
                 "-i",
                 str(img),
                 "-i",
-                str(mp3),
+                str(audio_file),
                 "-c:v",
                 "libx264",
                 "-tune",

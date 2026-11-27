@@ -48,8 +48,11 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const { port } = server.address();
 
 const shots = [
-  { query: '?preview=project', out: path.join(docsDir, 'preview-dashboard.png'), size: '1360,920' },
-  { query: '?preview=issue', out: path.join(docsDir, 'preview-issue-panel.png'), size: '980,760' },
+  { query: '?preview=project', out: path.join(docsDir, 'preview-dashboard.png'), size: '1360,900' },
+  { query: '?preview=project&tab=gaps', out: path.join(docsDir, 'preview-gaps.png'), size: '1360,900' },
+  { query: '?preview=issue', out: path.join(docsDir, 'preview-issue-panel.png'), size: '1120,760' },
+  { query: '?preview=project&tab=signoffs', out: path.join(docsDir, 'preview-signoffs.png'), size: '1360,900' },
+  { query: '?preview=project&tab=rovo', out: path.join(docsDir, 'preview-rovo-mcp.png'), size: '1360,900' },
 ];
 
 const tmpProfile = fs.mkdtempSync(path.join(os.tmpdir(), 'regpulse-shot-'));
