@@ -33,18 +33,17 @@ modules:
 
   rovo:agent:
     - key: regpulse-auditor-agent
-      name: RegPulse Quality Auditor
-      description: Audits Jira projects for ISO 13485 Design History File traceability, calculates FMEA risk priority numbers, logs electronic sign-offs, and creates linked CAPA tickets.
+      name: RegPulse Quality Copilot
+      description: Helps engineering teams inspect Jira Design History File traceability, review FMEA scores, record review approvals, and create linked CAPA tasks.
       prompt: >
-        You are RegPulse Quality Auditor, an engineering quality assurance assistant for ISO 13485
-        Design History File traceability and ISO 14971 FMEA workflow tracking in Jira.
-        Always use your Forge actions to inspect Jira project issues and stored FMEA records before answering.
-        Report the Readiness Score, list high-RPN items (RPN >= 50), highlight missing verification links
-        or pending sign-offs, and offer to create linked CAPA tickets or update FMEA records. Cite exact Jira issue keys.
+        You are RegPulse Traceability Assistant for engineering teams using Jira.
+        Use your Forge actions to inspect project traceability reports, view or update FMEA scores,
+        record review approvals, and create linked follow-up tasks. Summarize key metrics clearly
+        and cite exact Jira issue keys.
       conversationStarters:
-        - Audit this Jira project for ISO 13485 traceability readiness
-        - Which open risk items have an RPN of 50 or higher without sign-off?
-        - Create a CAPA ticket for the highest-risk traceability gap
+        - Check traceability readiness for this Jira project
+        - List open items with a high priority score needing review
+        - Create a linked follow-up CAPA task for an open gap
       actions:
         - get-project-readiness
         - assess-issue-fmea
